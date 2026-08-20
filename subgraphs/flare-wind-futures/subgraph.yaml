@@ -1,0 +1,53 @@
+specVersion: 0.0.5
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum/contract
+    name: FlareWindFutures
+    network: flare
+    source:
+      address: "YOUR_DEPLOYED_CONTRACT_ADDRESS"  # Replace with actual address
+      abi: FlareWindFutures
+      startBlock: 0  # Replace with deployment block
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Future
+        - Trade
+        - ProtocolStats
+        - Trader
+      abis:
+        - name: FlareWindFutures
+          file: ./abis/FlareWindFutures.json
+      eventHandlers:
+        - event: FutureOpened(indexed bytes32,indexed address,bool,uint256,uint256,uint256,address,uint256)
+          handler: handleFutureOpened
+        - event: FutureSettled(indexed bytes32,indexed address,int256,uint256)
+          handler: handleFutureSettled
+        - event: CollateralAdded(indexed bytes32,uint256,address)
+          handler: handleCollateralAdded
+        - event: ContractLiquidated(indexed bytes32,address,uint256)
+          handler: handleContractLiquidated
+      file: ./src/mapping.ts
+
+templates: []
+
+# Optional: Add this section if you want to track contract calls
+# callHandlers:
+#   - function: yourFunctionName(type1,type2)
+#     handler: handleYourFunction
+#     filter:
+#       kind: call
+
+# Optional: Add this section if you want to track contract blocks
+# blockHandlers:
+#   - handler: handleBlock
+#   - handler: handleBlockWithCallTo
+#     filter:
+#       kind: call
+#       function: "0x12345678"
+
+# Required for The Graph hosted service
+features: []

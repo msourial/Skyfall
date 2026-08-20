@@ -1,0 +1,47 @@
+type Future @entity {
+  id: ID!
+  contractId: Bytes!
+  trader: Bytes!
+  isLong: Boolean!
+  strikePrice: BigInt!
+  notionalAmount: BigInt!
+  collateralAmount: BigInt!
+  collateralToken: Bytes!
+  expiryTimestamp: BigInt!
+  isSettled: Boolean!
+  pnl: BigInt
+  createdAt: BigInt!
+  updatedAt: BigInt!
+  trades: [Trade!]! @derivedFrom(field: "future")
+}
+
+type Trade @entity {
+  id: ID!
+  future: Future!
+  type: String!  # "OPEN", "CLOSE", or "LIQUIDATE"
+  price: BigInt!
+  amount: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  gasUsed: BigInt
+  gasPrice: BigInt
+}
+
+type ProtocolStats @entity {
+  id: ID!
+  totalTrades: BigInt!
+  totalVolume: BigInt!
+  openInterest: BigInt!
+  totalTraders: BigInt!
+  lastUpdated: BigInt!
+}
+
+# Track trader statistics
+type Trader @entity {
+  id: ID!  # trader address
+  totalTrades: BigInt!
+  totalVolume: BigInt!
+  totalPnl: BigInt!
+  openPositions: [Future!]! @derivedFrom(field: "trader")
+  lastTraded: BigInt
+}

@@ -1,0 +1,19 @@
+{
+  "name": "flare-wind-futures",
+  "version": "1.0.0",
+  "description": "Subgraph for FlareWindFutures protocol",
+  "repository": "https://github.com/msourial/Skyfall",
+  "license": "MIT",
+  "scripts": {
+    "codegen": "graph codegen",
+    "build": "graph build",
+    "deploy": "graph deploy --node https://api.thegraph.com/deploy/ msourial/flare-wind-futures",
+    "create-local": "graph create --node http://localhost:8020/ msourial/flare-wind-futures",
+    "remove-local": "graph remove --node http://localhost:8020/ msourial/flare-wind-futures",
+    "deploy-local": "graph deploy --node http://localhost:8020/ --ipfs http://localhost:5001 msourial/flare-wind-futures"
+  },
+  "dependencies": {
+    "@graphprotocol/graph-cli": "0.37.1",
+    "@graphprotocol/graph-ts": "0.29.0"
+  }
+}

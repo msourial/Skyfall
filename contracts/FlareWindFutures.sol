@@ -3,8 +3,7 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-
+I WANT 
 /**
  * @title FlareWindFutures
  * @dev Wind futures trading contract on Flare Network with FTSO price feeds
@@ -20,6 +19,36 @@ interface IContractRegistry {
 }
 
 contract FlareWindFutures is ReentrancyGuard, Ownable {
+    // Events for The Graph
+    event FutureOpened(
+        bytes32 indexed contractId,
+        address indexed trader,
+        bool isLong,
+        uint256 strikePrice,
+        uint256 notionalAmount,
+        uint256 collateralAmount,
+        address collateralToken,
+        uint256 expiryTimestamp
+    );
+
+    event FutureSettled(
+        bytes32 indexed contractId,
+        address indexed trader,
+        int256 pnl,
+        uint256 settlementPrice
+    );
+
+    event CollateralAdded(
+        bytes32 indexed contractId,
+        uint256 amount,
+        address token
+    );
+
+    event ContractLiquidated(
+        bytes32 indexed contractId,
+        address liquidator,
+        uint256 liquidatedAmount
+    );
     
     // Contract state
     IContractRegistry public immutable contractRegistry;
@@ -134,8 +163,21 @@ contract FlareWindFutures is ReentrancyGuard, Ownable {
             collateralInToken = requiredCollateral;
         }
         
-        // Transfer collateral
-        IERC20(_collateralToken).transferFrom(msg.sender, address(this), collateralInToken);
+        // Transfer collateral to contract
+        IERC20(_collateralToken).safeTransferFrom(msg.sender, address(this), collateralInToken);
+        
+        // Emit event for The Graph
+        emit CollateralAdded(
+            keccak256(abi.encodePacked(
+                msg.sender,
+                _strikePrice,
+                _notionalAmount,
+                block.timestamp,
+                allContracts.length
+            )),
+            collateralInToken,
+            _collateralToken
+        );
         
         // Create contract
         bytes32 contractId = keccak256(abi.encodePacked(
@@ -148,7 +190,7 @@ contract FlareWindFutures is ReentrancyGuard, Ownable {
         
         uint256 expiryTimestamp = block.timestamp + (_expiryDays * 1 days);
         
-        windFutures[contractId] = WindFuture({
+        WindFuture memory future = WindFuture({
             contractId: contractId,
             trader: msg.sender,
             isLong: _isLong,
@@ -161,6 +203,20 @@ contract FlareWindFutures is ReentrancyGuard, Ownable {
             pnl: 0,
             createdAt: block.timestamp
         });
+        
+        windFutures[contractId] = future;
+
+        // Emit event for The Graph
+        emit FutureOpened(
+            contractId,
+            msg.sender,
+            _isLong,
+            _strikePrice,
+            _notionalAmount,
+            collateralInToken,
+            _collateralToken,
+            expiryTimestamp
+        );
         
         userPositions[msg.sender].push(contractId);
         allContracts.push(contractId);
@@ -237,10 +293,30 @@ contract FlareWindFutures is ReentrancyGuard, Ownable {
         
         // Transfer payout to trader
         if (totalPayout > 0) {
-            IERC20(future.collateralToken).transfer(future.trader, totalPayout);
+            IERC20(future.collateralToken).safeTransfer(future.trader, totalPayout);
         }
         
-        emit FutureSettled(_contractId, future.trader, pnl, settlementWindSpeed);
+        // Emit event for The Graph
+        emit FutureSettled(
+            _contractId,
+            future.trader,
+            pnl,
+            settlementWindSpeed
+        );
+        
+        // Transfer remaining collateral to trader
+        uint256 remainingCollateral = future.collateralAmount - totalPayout;
+        
+        if (remainingCollateral > 0) {
+            IERC20(future.collateralToken).safeTransfer(future.trader, remainingCollateral);
+            
+            // Emit event for The Graph
+            emit ContractLiquidated(
+                _contractId,
+                future.trader,
+                remainingCollateral
+            );
+        }
     }
     
     /**
